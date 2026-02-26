@@ -1,0 +1,155 @@
+<!-- pages/index/index.wxml -->
+<view class="container">
+  <view class="device-body">
+    
+    <!-- Top Lights -->
+    <view class="top-status">
+      <view class="status-light red-light {{topRedLight}}"></view>
+      <view class="status-light green-light {{topGreenLight}}"></view>
+    </view>
+
+    <!-- Antennas -->
+    <view class="antennas">
+      <view class="antenna-control single {{gameMode === 'single' ? 'active' : ''}}" bindtap="onModeSwitch" data-mode="single">
+        <text class="antenna-label">SINGLE</text>
+      </view>
+      <view class="antenna-control dual {{gameMode === 'dual' ? 'active' : ''}}" bindtap="onModeSwitch" data-mode="dual">
+        <text class="antenna-label">DUAL</text>
+      </view>
+    </view>
+
+    <!-- Mode Info (Dual Only) -->
+    <view class="mode-header" wx:if="{{gameMode === 'dual'}}">
+      <text class="mode-title {{dualPhase === 'setter' ? 'red-turn' : 'green-turn'}}">
+        {{dualPhase === 'setter' ? 'SETTER MODE' : 'BREAKER MODE'}}
+      </text>
+    </view>
+
+    <!-- 1. Sunken Display Panel (Timer for Dual Mode Only) -->
+    <view class="sunken-groove display-panel" wx:if="{{gameMode === 'dual' && dualPhase === 'breaker'}}">
+      <view class="digital-screen">
+        <view class="timer-bar-container">
+          <view class="timer-bar-track">
+            <view class="timer-bar-fill" style="width: {{timerPercent}}%"></view>
+          </view>
+          <text class="timer-text">{{timeLeft}}s</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 2. Sunken Main Board Panel -->
+    <view class="sunken-groove board-panel">
+      <!-- Setup Area for Dual Mode -->
+      <view class="setup-panel" wx:if="{{gameMode === 'dual' && dualPhase === 'setter'}}">
+        <text class="setup-title">SET CODE</text>
+        <view class="setup-row">
+          <view
+            class="peg setup-peg {{color ? 'color-' + color : 'empty-peg'}} {{focusCol === index ? 'focused' : ''}}"
+            wx:for="{{setterCode}}" wx:key="index" bindtap="onPegTap" data-col="{{index}}"
+          ><view class="peg-glass"></view><view class="peg-highlight"></view></view>
+        </view>
+        <view class="timer-zone">
+          <text class="timer-label">{{selectedSeconds}}s</text>
+          <view class="timer-knob" bindtap="onTimerKnobTap">
+            <view class="timer-knob-inner"></view>
+          </view>
+        </view>
+      </view>
+
+      <!-- Main Grid Area -->
+      <view class="grid-area" wx:if="{{!(gameMode === 'dual' && dualPhase === 'setter')}}">
+        <view class="row {{rowIndex === currentRow ? 'active-row' : ''}}" wx:for="{{grid}}" wx:key="index" wx:for-index="rowIndex" wx:for-item="row">
+          <view class="input-area">
+            <view
+              class="peg {{peg ? 'color-' + peg : 'empty-peg'}} {{rowIndex === currentRow && focusCol === colIndex ? 'focused' : ''}}"
+              wx:for="{{row}}" wx:key="colIndex" wx:for-index="colIndex" wx:for-item="peg"
+              bindtap="onPegTap" data-row="{{rowIndex}}" data-col="{{colIndex}}"
+            ><view class="peg-glass"></view><view class="peg-highlight"></view></view>
+          </view>
+
+          <view class="clue-area {{hintMode === 'line' ? 'line-mode' : 'dot-mode'}}">
+            <view class="clue-container">
+              <view class="{{hintMode === 'line' ? 'line-lamp' : 'clue-dot'}} {{hint || 'empty-clue'}}" wx:for="{{hints[rowIndex]}}" wx:key="idx" wx:for-item="hint"></view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- GiiKER Bar (Hardware detail) -->
+    <view class="giiker-bar">
+      <view class="giiker-lights">
+        <view class="giiker-light g-color-red"></view>
+        <view class="giiker-light g-color-green"></view>
+        <view class="giiker-light g-color-orange"></view>
+        <view class="giiker-light g-color-blue"></view>
+        <view class="giiker-light g-color-yellow"></view>
+        <view class="giiker-light g-color-purple"></view>
+        <view class="giiker-light g-color-cyan"></view>
+      </view>
+      <text class="giiker-text">Super Decoder</text>
+    </view>
+
+    <!-- 3. Sunken Palette Panel -->
+    <view class="sunken-groove palette-groove">
+      <view class="palette-colors">
+        <view
+          class="palette-chip color-{{color}}"
+          wx:for="{{paletteColors}}" wx:key="index" wx:for-item="color"
+          bindtap="onPaletteTap" data-color="{{color}}"
+        ><view class="chip-glass"></view><view class="chip-highlight"></view></view>
+      </view>
+    </view>
+
+    <!-- Bottom Area: LCD & Submit -->
+    <view class="bottom-area">
+      <view class="bottom-left-group">
+        <!-- 7-Segment Retro LCD Screen -->
+        <view class="retro-lcd-screen">
+          <view class="lcd-shadow"></view>
+          <text class="lcd-segment-text">{{gameMode === 'single' ? formattedLevel : (dualPhase === 'setter' ? 'SET' : 'BRK')}}</text>
+        </view>
+        
+        <!-- Physical Switch: DOT / LINE Hint Mode -->
+        <view class="hint-switch-wrapper" bindtap="onToggleHintMode">
+          <text class="hint-switch-text">{{hintMode === 'line' ? 'LINE' : 'DOT'}}</text>
+          <view class="hint-switch-track">
+            <view class="hint-switch-knob {{hintMode === 'line' ? 'pos-left' : 'pos-right'}}">
+              <view class="knob-lines-vert"></view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- Submit Knob -->
+      <view class="submit-section">
+        <view class="submit-hint {{isCurrentRowFull ? 'show' : ''}}">HOLD</view>
+        <view class="submit-knob-base {{isCurrentRowFull ? 'ready' : ''}}">
+          <view class="submit-knob" bindtap="onSubmitTap" bindlongpress="onSubmitLongPress">
+            <view class="submit-knob-top">
+              <view class="submit-knob-dot"></view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- Modals -->
+    <view class="modal" wx:if="{{gameState !== 'playing'}}">
+      <view class="modal-content sunken-groove">
+        <view class="modal-title {{gameState === 'won' ? 'text-green' : 'text-red'}}">{{gameState === 'won' ? 'DECODED' : 'FAILED'}}</view>
+        <view class="target-reveal" wx:if="{{gameState === 'lost'}}">
+          <view class="peg color-{{color}}" wx:for="{{targetColors}}" wx:key="index" wx:for-item="color">
+            <view class="peg-glass"></view>
+            <view class="peg-highlight"></view>
+          </view>
+        </view>
+        <view class="modal-btn-socket">
+          <button class="modal-btn" bindtap="onNextLevel" wx:if="{{gameState === 'won'}}">{{gameMode === 'single' ? 'NEXT' : 'REMATCH'}}</button>
+          <button class="modal-btn" bindtap="onRetry" wx:if="{{gameState === 'lost'}}">{{gameMode === 'single' ? 'RETRY' : 'REMATCH'}}</button>
+        </view>
+      </view>
+    </view>
+
+  </view>
+</view>
